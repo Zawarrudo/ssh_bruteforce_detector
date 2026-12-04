@@ -1,0 +1,13 @@
+Nov 19 10:23:45 server sshd[1234]: Failed password for root from 203.0.113.5 port 52814 ssh2
+Nov 19 10:23:47 server sshd[1234]: Failed password for invalid user admin from 203.0.113.5 port 52815 ssh2
+Nov 19 10:23:49 server sshd[1234]: Failed password for invalid user from from 203.0.113.5 port 52816 ssh2
+Nov 19 10:23:51 server sshd[1234]: Failed password for from from 203.0.113.5 port 52817 ssh2
+Nov 19 10:23:53 server sshd[1234]: Failed password for invalid user admin from from 203.0.113.5 port 52818 ssh2
+Nov 19 10:23:55 server sshd[1234]: Failed password for a invalid user b from 203.0.113.5 port 52819 ssh2
+Nov 19 10:24:10 server sshd[1240]: Accepted password for root from 203.0.113.5 port 52900 ssh2
+Nov  5 09:01:02 server sshd[1300]: Accepted publickey for deploy from 198.51.100.7 port 40000 ssh2
+Nov 19 10:25:00 server CRON[999]: pam_unix(cron:session): session opened for user root
+Nov 19 10:25:30 server sshd[1300]: Connection closed by 203.0.113.5 port 52900
+Nov 19 10:26:00 server sshd[1301]: Failed password for root
+Nov 19 10:26:05 server sshd[1302]: Failed password for root from not_an_ip port 1 ssh2
+Nov 19 10:26:10 server sshd[1303]: Failed password for invalid user x from 8.8.8.8 port 1 ssh2 y from 203.0.113.5 port 52814 ssh2
