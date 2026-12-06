@@ -46,10 +46,21 @@ def parse_line(line):
 
     user = " ".join(user_words)
 
-    # TODO: build timestamp with datetime.strptime
+    
+    timeSplit = partes[:3]
+    pre_time = " ".join(timeSplit)
+    year = datetime.now().year    
+    year_str = str(year)
 
+    time = (year_str + " " + pre_time)
+
+    try:
+        time = datetime.strptime(time, "%Y %b %d %H:%M:%S")
+    except ValueError:
+        return None
+        
     return {
-        "timestamp": None,
+        "timestamp": time,
         "status": status,
         "valid_user": valid_user,
         "user": user,
