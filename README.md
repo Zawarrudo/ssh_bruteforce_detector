@@ -33,9 +33,11 @@ By default it reads `samples/auth_sample.log`. Change `LOG_FILE` in the script t
 ## Example output
 
 ```python
-{'timestamp': None, 'status': 'failed', 'valid_user': True, 'user': 'root', 'ip': '203.0.113.5'}
-{'timestamp': None, 'status': 'failed', 'valid_user': False, 'user': 'admin', 'ip': '203.0.113.5'}
+{'timestamp': datetime.datetime(2026, 11, 19, 10, 23, 45), 'status': 'failed', 'valid_user': True, 'user': 'root', 'ip': '203.0.113.5'}
+{'timestamp': datetime.datetime(2026, 11, 19, 10, 23, 47), 'status': 'failed', 'valid_user': False, 'user': 'admin', 'ip': '203.0.113.5'}
 ```
+Timestamps are shown as Python `datetime(year, month, day, hour, minute, second)`.
+
 
 ## Sample data
 
@@ -62,7 +64,7 @@ By default it reads `samples/auth_sample.log`. Change `LOG_FILE` in the script t
 - [x] Parse SSH log lines: status, IP, user
 - [x] Parser hardening: two-sided anchors + IP validation
 - [x] Read events from a log file
-- [ ] Parse timestamps
+- [X] Parse timestamps
 - [ ] Count failed attempts per IP
 - [ ] Sliding time window (X failures within Y seconds)
 - [ ] Detect successful login after repeated failures
