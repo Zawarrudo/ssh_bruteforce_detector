@@ -3,10 +3,9 @@ from collections import defaultdict, deque
 import ipaddress
 
 LOG_FILE = "samples/auth_sample.log"
-teste = "Nov 19 10:23:45 server sshd[1234]: Failed password for root from 203.0.113.5 port 52814 ssh2"
 
-MAX_ATTEMPTS = 5
-TIME_WINDOW = 60  
+MAX_ATTEMPTS = 3
+TIME_WINDOW = 5 # seconds
 
 
 def parse_line(line):
@@ -58,7 +57,7 @@ def parse_line(line):
         time = datetime.strptime(time, "%Y %b %d %H:%M:%S")
     except ValueError:
         return None
-        
+
     return {
         "timestamp": time,
         "status": status,
@@ -66,7 +65,7 @@ def parse_line(line):
         "user": user,
         "ip": ip,
     }
-
+ 
 
 def read_events(path):
     try:
@@ -81,6 +80,50 @@ def read_events(path):
         print(f"No permission to read: {path}")
 
 
+def detect_bruteforce(events):
+    alerts = []
+
+    attempts = defaultdict(deque)
+    flagged = set()
+    
+    window = timedelta(seconds=TIME_WINDOW)
+
+    for ev in events:
+        ip = ev["ip"]
+        ts = ev["timestamp"]
+
+        if ev["status"] == "failed":
+            queue = attempts[ip]
+            queue.append(ts)
+
+            while queue and queue[0] < ts - window:
+                queue.popleft()
+            
+            if len(queue) >= MAX_ATTEMPTS and ip not in flagged:
+                flagged.add(ip)
+                alerts.append({
+                    "type": "bruteforce",
+                    "severity": "medium",
+                    "ip": ip,
+                    "timestamp": ts,
+                    "failures_in_window": len(queue),
+                })
+        elif ev["status"] == "accepted":
+            if ip in flagged:
+                alerts.append({
+                    "type": "success_after_bruteforce",
+                    "severity": "critical",
+                    "ip": ip,
+                    "user": ev["user"],
+                    "timestamp": ts,
+                })
+
+    return alerts
+
+def main():
+    events = read_events(LOG_FILE)
+    for alert in detect_bruteforce(events):
+        print(alert)
+
 if __name__ == "__main__":
-    for event in read_events(LOG_FILE):
-        print(event)
+    main()
