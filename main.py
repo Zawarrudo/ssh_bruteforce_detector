@@ -2,11 +2,36 @@ from datetime import datetime, timedelta
 from collections import defaultdict, deque
 import ipaddress
 
+import argparse
+import sys
+
 LOG_FILE = "samples/auth_sample.log"
 
 MAX_ATTEMPTS = 5
 TIME_WINDOW = 60 # seconds
 
+def positive_int(text):
+    try:
+        value = int(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"'{text}' is not an integer")
+    if value < 1:
+        raise argparse.ArgumentTypeError("must be at least 1")
+    return value
+
+def build_parser():
+    parser = argparse.ArgumentParser(
+        description="Detect SSH brute-force attempts in an auth.log file."
+    )
+    parser.add_argument(
+        "logfile",
+        nargs="?",
+        default=LOG_FILE,
+        help=f"path to the auth log (default: {LOG_FILE})",
+    )
+    # TODO: ATTEMPTS AND WINDOW PARSES
+
+    return parser
 
 def parse_line(line):
     if "sshd" not in line:
@@ -80,13 +105,12 @@ def read_events(path):
         print(f"No permission to read: {path}")
 
 
-def detect_bruteforce(events):
+def detect_bruteforce(events, max_attempts=MAX_ATTEMPTS, window_seconds=TIME_WINDOW):
     alerts = []
 
     attempts = defaultdict(deque)
     flagged = set()
-    
-    window = timedelta(seconds=TIME_WINDOW)
+    window = timedelta(seconds=window_seconds)
 
     for ev in events:
         ip = ev["ip"]
@@ -99,7 +123,7 @@ def detect_bruteforce(events):
             while queue and queue[0] < ts - window:
                 queue.popleft()
             
-            if len(queue) >= MAX_ATTEMPTS and ip not in flagged:
+            if len(queue) >= max_attempts and ip not in flagged:
                 flagged.add(ip)
                 alerts.append({
                     "type": "bruteforce",
