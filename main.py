@@ -4,8 +4,8 @@ import ipaddress
 
 LOG_FILE = "samples/auth_sample.log"
 
-MAX_ATTEMPTS = 3
-TIME_WINDOW = 5 # seconds
+MAX_ATTEMPTS = 5
+TIME_WINDOW = 60 # seconds
 
 
 def parse_line(line):
