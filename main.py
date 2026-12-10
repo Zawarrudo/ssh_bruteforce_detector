@@ -2,11 +2,47 @@ from datetime import datetime, timedelta
 from collections import defaultdict, deque
 import ipaddress
 
+import argparse
+import sys
+
 LOG_FILE = "samples/auth_sample.log"
 
 MAX_ATTEMPTS = 5
 TIME_WINDOW = 60 # seconds
 
+def positive_int(text):
+    try:
+        value = int(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"'{text}' is not an integer")
+    if value < 1:
+        raise argparse.ArgumentTypeError("must be at least 1")
+    return value
+
+def build_parser():
+    parser = argparse.ArgumentParser(
+        description="Detect SSH brute-force attempts in an auth.log file."
+    )
+    parser.add_argument(
+        "logfile",
+        nargs="?",
+        default=LOG_FILE,
+        help=f"path to the auth log (default: {LOG_FILE})",
+    )
+    parser.add_argument(
+        "-m", "--max-attempts",
+        type=positive_int,
+        default=MAX_ATTEMPTS,
+        help=f"failed attempts that trigger an alert (default: {MAX_ATTEMPTS})",
+    )
+    parser.add_argument(
+        "-w", "--window",
+        type=positive_int,
+        default=TIME_WINDOW,
+        help=f"time window in seconds (default: {TIME_WINDOW})",
+    )
+
+    return parser
 
 def parse_line(line):
     if "sshd" not in line:
@@ -68,25 +104,20 @@ def parse_line(line):
  
 
 def read_events(path):
-    try:
-        with open(path) as f:
-            for line in f:
-                event = parse_line(line)
-                if event is not None:
-                    yield event
-    except FileNotFoundError:
-        print(f"File not found: {path}")
-    except PermissionError:
-        print(f"No permission to read: {path}")
+    with open(path) as f:
+        for line in f:
+            event = parse_line(line)
+            if event is not None:
+                yield event
+    
 
 
-def detect_bruteforce(events):
+def detect_bruteforce(events, max_attempts=MAX_ATTEMPTS, window_seconds=TIME_WINDOW):
     alerts = []
 
     attempts = defaultdict(deque)
     flagged = set()
-    
-    window = timedelta(seconds=TIME_WINDOW)
+    window = timedelta(seconds=window_seconds)
 
     for ev in events:
         ip = ev["ip"]
@@ -99,7 +130,7 @@ def detect_bruteforce(events):
             while queue and queue[0] < ts - window:
                 queue.popleft()
             
-            if len(queue) >= MAX_ATTEMPTS and ip not in flagged:
+            if len(queue) >= max_attempts and ip not in flagged:
                 flagged.add(ip)
                 alerts.append({
                     "type": "bruteforce",
@@ -121,9 +152,17 @@ def detect_bruteforce(events):
     return alerts
 
 def main():
-    events = read_events(LOG_FILE)
-    for alert in detect_bruteforce(events):
-        print(alert)
+    args = build_parser().parse_args()
+
+    try:
+        events = read_events(args.logfile)
+        alerts = detect_bruteforce(events, args.max_attempts, args.window)
+        for alert in alerts:
+            print(alert)
+    except FileNotFoundError:
+        sys.exit(f"error: file not found: {args.logfile}")
+    except PermissionError:
+        sys.exit(f"error: no permission to read: {args.logfile}")
 
 if __name__ == "__main__":
     main()
