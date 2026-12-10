@@ -29,7 +29,18 @@ def build_parser():
         default=LOG_FILE,
         help=f"path to the auth log (default: {LOG_FILE})",
     )
-    # TODO: ATTEMPTS AND WINDOW PARSES
+    parser.add_argument(
+        "-m", "--max-attempts",
+        type=positive_int,
+        default=MAX_ATTEMPTS,
+        help=f"failed attempts that trigger an alert (default: {MAX_ATTEMPTS})",
+    )
+    parser.add_argument(
+        "-w", "--window",
+        type=positive_int,
+        default=TIME_WINDOW,
+        help=f"time window in seconds (default: {TIME_WINDOW})",
+    )
 
     return parser
 
@@ -93,16 +104,12 @@ def parse_line(line):
  
 
 def read_events(path):
-    try:
-        with open(path) as f:
-            for line in f:
-                event = parse_line(line)
-                if event is not None:
-                    yield event
-    except FileNotFoundError:
-        print(f"File not found: {path}")
-    except PermissionError:
-        print(f"No permission to read: {path}")
+    with open(path) as f:
+        for line in f:
+            event = parse_line(line)
+            if event is not None:
+                yield event
+    
 
 
 def detect_bruteforce(events, max_attempts=MAX_ATTEMPTS, window_seconds=TIME_WINDOW):
@@ -145,9 +152,17 @@ def detect_bruteforce(events, max_attempts=MAX_ATTEMPTS, window_seconds=TIME_WIN
     return alerts
 
 def main():
-    events = read_events(LOG_FILE)
-    for alert in detect_bruteforce(events):
-        print(alert)
+    args = build_parser().parse_args()
+
+    try:
+        events = read_events(args.logfile)
+        alerts = detect_bruteforce(events, args.max_attempts, args.window)
+        for alert in alerts:
+            print(alert)
+    except FileNotFoundError:
+        sys.exit(f"error: file not found: {args.logfile}")
+    except PermissionError:
+        sys.exit(f"error: no permission to read: {args.logfile}")
 
 if __name__ == "__main__":
     main()
